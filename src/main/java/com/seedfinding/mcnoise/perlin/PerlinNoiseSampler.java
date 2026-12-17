@@ -2,6 +2,7 @@ package com.seedfinding.mcnoise.perlin;
 
 import com.seedfinding.mccore.util.data.Triplet;
 import com.seedfinding.mcnoise.noise.Noise;
+import com.seedfinding.mcnoise.utils.MathHelper;
 import com.seedfinding.mcseed.rand.JRand;
 
 import static com.seedfinding.mcnoise.utils.MathHelper.floor;
@@ -16,12 +17,50 @@ public class PerlinNoiseSampler extends Noise {
 	}
 
 	public double sample(double x, double y, double z, double yAmplification, double minY) {
-		Triplet<int[], double[], double[]> args = getArgs(x, y, z, yAmplification, minY);
-		int[] section = args.getFirst();
-		double[] local = args.getSecond();
-		double[] fading = args.getThird();
-		double[] perms = samplePermutations(section, local);
-		return lerp3(fading[0], fading[1], fading[2], perms[0], perms[1], perms[2], perms[3], perms[4], perms[5], perms[6], perms[7]);
+		// Keep the cell and its corners in locals to avoid allocating the public helpers' arrays.
+		x += this.originX;
+		y += this.originY;
+		z += this.originZ;
+		int sectionX = floor(x);
+		int sectionY = floor(y);
+		int sectionZ = floor(z);
+		double x0 = x - sectionX;
+		double y0 = y - sectionY;
+		double z0 = z - sectionZ;
+
+		// The fade uses the original height, even when the gradient uses a stepped height.
+		double fadeY = smoothStep(y0);
+		y0 = adjustY(y0, yAmplification, minY);
+		double x1 = x0 - 1.0D;
+		double y1 = y0 - 1.0D;
+		double z1 = z0 - 1.0D;
+
+		int left = lookup(sectionX) + sectionY;
+		int right = lookup(sectionX + 1) + sectionY;
+		int p00 = lookup(left) + sectionZ;
+		int p10 = lookup(right) + sectionZ;
+		int p01 = lookup(left + 1) + sectionZ;
+		int p11 = lookup(right + 1) + sectionZ;
+
+		return lerp3(smoothStep(x0), fadeY, smoothStep(z0),
+			gradient(p00, x0, y0, z0), gradient(p10, x1, y0, z0),
+			gradient(p01, x0, y1, z0), gradient(p11, x1, y1, z0),
+			gradient(p00 + 1, x0, y0, z1), gradient(p10 + 1, x1, y0, z1),
+			gradient(p01 + 1, x0, y1, z1), gradient(p11 + 1, x1, y1, z1));
+	}
+
+	private double gradient(int index, double x, double y, double z) {
+		int hash = lookup(index) & 0xF;
+		double dot = MathHelper.dot(MathHelper.GRADIENTS[hash], x, y, z);
+		// The unused axis contributes 0 * coordinate, which can change signed zero or produce NaN.
+		return dot == 0.0D || Double.isNaN(dot) ? grad(hash, x, y, z) : dot;
+	}
+
+	private static double adjustY(double y, double yAmplification, double minY) {
+		if (yAmplification == 0.0D) {
+			return y;
+		}
+		return y - floor(Math.min(minY, y) / yAmplification) * yAmplification;
 	}
 
 	public Triplet<int[], double[], double[]> getArgs(double x, double y, double z, double yAmplification, double minY) {
@@ -40,14 +79,9 @@ public class PerlinNoiseSampler extends Noise {
 		double fadeLocalY = smoothStep(localY);
 		double fadeLocalZ = smoothStep(localZ);
 
-		// this is useful for 1.16+
-		if(yAmplification != 0.0D) {
-			double yFloor = Math.min(minY, localY);
-			localY -= (double)floor(yFloor / yAmplification) * yAmplification;
-		}
+		localY = adjustY(localY, yAmplification, minY);
 		return new Triplet<>(new int[] {sectionX, sectionY, sectionZ}, new double[] {localX, localY, localZ}, new double[] {fadeLocalX, fadeLocalY, fadeLocalZ});
 	}
-
 
 	public double[] samplePermutations(int[] section, double[] local) {
 		int pXY = this.lookup(section[0]) + section[1];

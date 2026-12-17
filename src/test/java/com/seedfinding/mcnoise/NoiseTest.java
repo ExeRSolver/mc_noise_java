@@ -2,6 +2,7 @@ package com.seedfinding.mcnoise;
 
 
 import com.seedfinding.mcnoise.perlin.OctavePerlinNoiseSampler;
+import com.seedfinding.mcnoise.perlin.PerlinNoiseSampler;
 import com.seedfinding.mcnoise.simplex.OctaveSimplexNoiseSampler;
 import com.seedfinding.mcnoise.simplex.SimplexNoiseSampler;
 import com.seedfinding.mcseed.rand.JRand;
@@ -19,6 +20,24 @@ public class NoiseTest {
 		JRand rand = new JRand(1L);
 		OctavePerlinNoiseSampler perlinNoiseSampler = new OctavePerlinNoiseSampler(rand, 1);
 		assertEquals(0.10709059654197703, perlinNoiseSampler.sample(0, 0, 0));
+	}
+
+	@Test
+	public void testPerlinSteppedHeight() {
+		PerlinNoiseSampler sampler = new PerlinNoiseSampler(new JRand(0L));
+		double x = -257.75D - sampler.originX;
+		double y = -0.25D - sampler.originY;
+		double z = 255.125D - sampler.originZ;
+
+		assertEquals(0.31774427567142993, sampler.sample(x, y, z, 0.25D, 0.3125D));
+		assertEquals(0.7147115789121017, sampler.sample(x, y, z, 0.25D, 1.0D));
+		assertEquals(-0.07922302756924182, sampler.sample(x, y, z, 0.25D, -0.125D));
+	}
+
+	@Test
+	public void testPerlinSignedZeroAtCellCorner() {
+		PerlinNoiseSampler sampler = new PerlinNoiseSampler(new JRand(0L));
+		assertEquals(-0.0D, sampler.sample(-12 - sampler.originX, -11 - sampler.originY, 3 - sampler.originZ, 0, 0));
 	}
 
 	@Test
