@@ -81,6 +81,9 @@ public class MathHelper {
 	}
 
 	public static double maintainPrecision(double d) {
+		if (Math.abs(d) < 16_777_215.0D) {
+			return d;
+		}
 		return d - (double)MathHelper.lfloor(d / 3.3554432E7D + 0.5D) * 3.3554432E7D;
 	}
 }

@@ -5,6 +5,7 @@ import com.seedfinding.mcnoise.perlin.OctavePerlinNoiseSampler;
 import com.seedfinding.mcnoise.perlin.PerlinNoiseSampler;
 import com.seedfinding.mcnoise.simplex.OctaveSimplexNoiseSampler;
 import com.seedfinding.mcnoise.simplex.SimplexNoiseSampler;
+import com.seedfinding.mcnoise.utils.MathHelper;
 import com.seedfinding.mcseed.rand.JRand;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,16 @@ import java.util.Arrays;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class NoiseTest {
+	@Test
+	public void testMaintainPrecision() {
+		double limit = 16_777_216.0D;
+		double period = 2 * limit;
+		for (double d : new double[] {-0.0D, 123.5D, -123.5D, Math.nextDown(limit), limit, Math.nextUp(limit), Math.nextDown(-limit), -limit, Math.nextUp(-limit)}) {
+			double expected = d - Math.floor(d / period + 0.5D) * period;
+			assertEquals(expected, MathHelper.maintainPrecision(d));
+		}
+	}
+
 	@Test
 	@DisplayName("Test Perlin noise")
 	public void testPerlin() {
