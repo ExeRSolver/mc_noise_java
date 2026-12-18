@@ -165,12 +165,19 @@ public class OctavePerlinNoiseSampler implements NoiseSampler {
 		for(int idx = 0; idx < this.octaveSamplers.length; idx++) {
 			PerlinNoiseSampler sampler = this.octaveSamplers[idx];
 			if(sampler != null) {
-				double sample = sampler.sample(MathHelper.maintainPrecision(x * persistence),
-					useDefaultY ? -sampler.originY : MathHelper.maintainPrecision(y * persistence),
-					MathHelper.maintainPrecision(z * persistence),
-					yAmplification * persistence,
-					minY * persistence) * lacunarity;
-				noise += (this.amplitudes != null ? this.amplitudes.get(idx) : 1.0D) * sample;
+				double scaledX = MathHelper.maintainPrecision(x * persistence);
+				double scaledZ = MathHelper.maintainPrecision(z * persistence);
+				double scaledAmplification = yAmplification * persistence;
+				double scaledMinY = minY * persistence;
+				double sample;
+				// A negative minY can shift the gradient even when the local height starts at zero.
+				if (useDefaultY && scaledMinY >= 0.0D && Double.isFinite(scaledAmplification)) {
+					sample = sampler.sampleDefaultY(scaledX, scaledZ);
+				} else {
+					double scaledY = useDefaultY ? -sampler.originY : MathHelper.maintainPrecision(y * persistence);
+					sample = sampler.sample(scaledX, scaledY, scaledZ, scaledAmplification, scaledMinY);
+				}
+				noise += (this.amplitudes != null ? this.amplitudes.get(idx) : 1.0D) * (sample * lacunarity);
 			}
 			persistence /= 2.0D;
 			lacunarity *= 2.0D;

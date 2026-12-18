@@ -49,6 +49,24 @@ public class PerlinNoiseSampler extends Noise {
 			gradient(p01 + 1, x0, y1, z1), gradient(p11 + 1, x1, y1, z1));
 	}
 
+	// At y = -originY, both the section and the fade are zero. Only the lower XZ plane contributes.
+	double sampleDefaultY(double x, double z) {
+		x += this.originX;
+		z += this.originZ;
+		int sectionX = floor(x);
+		int sectionZ = floor(z);
+		double x0 = x - sectionX;
+		double z0 = z - sectionZ;
+		double x1 = x0 - 1.0D;
+		double z1 = z0 - 1.0D;
+
+		int left = lookup(lookup(sectionX)) + sectionZ;
+		int right = lookup(lookup(sectionX + 1)) + sectionZ;
+		return MathHelper.lerp2(smoothStep(x0), smoothStep(z0),
+			gradient(left, x0, 0.0D, z0), gradient(right, x1, 0.0D, z0),
+			gradient(left + 1, x0, 0.0D, z1), gradient(right + 1, x1, 0.0D, z1));
+	}
+
 	private double gradient(int index, double x, double y, double z) {
 		int hash = lookup(index) & 0xF;
 		double dot = MathHelper.dot(MathHelper.GRADIENTS[hash], x, y, z);

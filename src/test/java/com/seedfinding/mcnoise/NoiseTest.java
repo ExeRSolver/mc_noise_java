@@ -34,6 +34,22 @@ public class NoiseTest {
 	}
 
 	@Test
+	public void testPerlinDefaultY() {
+		OctavePerlinNoiseSampler octaves = new OctavePerlinNoiseSampler(new JRand(42L), 8);
+		double x = -123.75D;
+		double z = 20_000_000.5D;
+		for (double minY : new double[] {0.0D, 1.0D, -0.125D}) {
+			double expected = 0.0D;
+			for (int i = 0; i < octaves.getCount(); i++) {
+				PerlinNoiseSampler sampler = octaves.getOctave(i);
+				double scale = 1 << i;
+				expected += sampler.sample(MathHelper.maintainPrecision(x / scale), -sampler.originY, MathHelper.maintainPrecision(z / scale), 1.0D / scale, minY / scale) * scale;
+			}
+			assertEquals(expected, octaves.sample(x, 10.0D, z, 1.0D, minY, true));
+		}
+	}
+
+	@Test
 	public void testPerlinSteppedHeight() {
 		PerlinNoiseSampler sampler = new PerlinNoiseSampler(new JRand(0L));
 		double x = -257.75D - sampler.originX;
